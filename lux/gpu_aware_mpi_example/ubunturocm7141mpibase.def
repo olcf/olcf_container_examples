@@ -57,7 +57,9 @@ make install  # or: sudo ninja install
 #make install
 
 
-# installing newer libionic v61 directly from amd's rpm instead of building from source (which builds v59)
+# installing newer libionic v61 directly from amd's rpm. Currently this is a custom build of libionic that AMD provides. Upstreaming
+# AMD's changes is ongoing here https://github.com/linux-rdma/rdma-core/pull/1771 . Till that is upstreamed, we need to use AMD's rpm
+# for RDMA to work on the Lux NICs.
 mkdir /libionic && cd /libionic
 wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm
 rpm2cpio https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm | cpio -idmv
