@@ -4,6 +4,7 @@ From: rocm/dev-ubuntu-24.04:7.14.1-full
 %environment
     # Point to MPICH binaries, libraries man pages
     export MPICH_DIR=/opt/mpich
+    export MPI_DIR=/opt/mpich
     export PATH="$MPICH_DIR/bin:$PATH"
     export LD_LIBRARY_PATH="$MPICH_DIR/lib:$LD_LIBRARY_PATH"
     export MANPATH=$MPICH_DIR/share/man:$MANPATH
@@ -48,6 +49,8 @@ apt-get update && apt-get install -y \
 export MPICH_VERSION=5.0.1
 export MPICH_URL="http://www.mpich.org/static/downloads/$MPICH_VERSION/mpich-$MPICH_VERSION.tar.gz"
 export MPICH_DIR=/opt/mpich
+export MPI_DIR=/opt/mpich
+
 
 echo "Installing MPICH..."
 mkdir -p /mpich
@@ -72,3 +75,7 @@ export ROCM_PATH=/opt/rocm
 hipcc -o ping_pong_gpu_aware.exe ping_pong_gpu_aware.cpp -I${MPICH_DIR}/include -L${MPICH_DIR}/lib -lmpi
 #mpicc -o ping_pong_gpu_aware.exe ping_pong_gpu_aware.o  -L${ROCM_PATH}/lib -lamdhip64
 
+cd /
+git clone https://code.ornl.gov/olcf/hello_jobstep
+cd hello_jobstep/lux
+make

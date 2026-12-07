@@ -1,0 +1,87 @@
+Bootstrap: docker
+From: rocm/dev-ubuntu-24.04:7.14.1-full
+
+%environment
+    # Point to MPICH binaries, libraries man pages
+    export OMPI_DIR=/opt/ompi
+    export MPI_DIR=/opt/ompi
+    export PATH="$OMPI_DIR/bin:$PATH"
+    export LD_LIBRARY_PATH="$OMPI_DIR/lib:$LD_LIBRARY_PATH"
+    export MANPATH=$OMPI_DIR/share/man:$MANPATH
+    # Point to rocm locations
+    export ROCM_PATH=/opt/rocm
+    export LD_LIBRARY_PATH="/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH"
+    export PATH="/opt/rocm/bin:$PATH"
+    
+%files
+  ping_pong_gpu_aware.cpp /ping_pong_gpu_aware.cpp
+
+%post
+# By default you start at the root '/' location in the container images filesystem
+ls
+
+set -xe
+
+# Installing some prerequisites
+
+apt-get update && apt-get install -y \
+  wget less gfortran vim sudo gzip tar make autoconf automake \
+ hwloc libhwloc-dev binutils cpp libc6-dev m4 texinfo zlib1g-dev git patch pkg-config which \
+  libnl-genl-3-dev libyaml-dev libmunge-dev libomp-dev \
+  build-essential cmake gcc libudev-dev libnl-3-dev libnl-route-3-dev ninja-build pkg-config valgrind python3-dev cython3 python3-docutils pandoc \
+  rpm2cpio cpio
+
+
+echo "installing rdma-core 61.1"
+
+wget https://github.com/linux-rdma/rdma-core/releases/download/v61.1/rdma-core-61.1.tar.gz
+tar xzf rdma-core-61.1.tar.gz
+cd rdma-core-61.1/
+
+mkdir build && cd build
+cmake -DCMAKE_INSTALL_PREFIX=/usr \
+      -DCMAKE_INSTALL_SYSCONFDIR=/etc \
+      ..          # add -GNinja if you have ninja installed
+make -j32
+make install  # or: sudo ninja install
+
+# installing patched libionic.so from AMD
+#cd /
+#wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-26.08.28.001-1.el9.src.rpm
+#rpm2cpio libionic-26.08.28.001-1.el9.src.rpm | cpio -idmv
+#tar xzf libionic-26.08.28.001.tar.gz
+#cd libionic-26.08.28.001
+#./autogen.sh
+#./build.sh --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu
+#cd build
+#make install
+
+
+# installing newer libionic v61 directly from amd's rpm instead of building from source (which builds v59)
+mkdir /libionic && cd /libionic
+wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm
+rpm2cpio https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm | cpio -idmv
+cp -r usr/lib64/libionic/* /usr/lib/x86_64-linux-gnu
+
+
+
+cd /
+echo "Installing UCX 1.22 and UCC 1.8.0"
+wget https://github.com/openucx/ucx/releases/download/v1.22.0/ucx-1.22.0.tar.gz
+tar xzf ucx-1.22.0.tar.gz
+cd ucx-1.22.0
+mkdir build
+cd build
+# --without-go --disable-doxygen-doc --disable-assertions --enable-compiler-opt=3 --without-java --enable-shared --enable-static --disable-logging --enable-mt --with-openmp --enable-optimizations --disable-params-check --disable-gtest --with-pic --without-cuda --enable-cma --without-dc --with-dm --without-gdrcopy --without-ib-hw-tm --without-knem --with-rc --with-ud --without-xpmem --without-mlx5 --without-fuse3 --without-bfd --with-rdmacm=/usr --with-verbs=/usr --with-avx 'CPPFLAGS=-I/opt/rocm-7.2.4/include -I/opt/rocm-7.2.4/include/hip -I/opt/rocm-7.2.4/include/hsa' 'LDFLAGS=-L/opt/rocm-7.2.4/lib -L/opt/rocm-7.2.4/lib' --with-rocm=/opt/rocm-7.2.4 --enable-builtin-memcpy=no
+../configure --prefix=/usr --with-rdmacm=/usr --enable-cma --without-dc --with-dm --without-gdrcopy --without-ib-hw-tm --without-knem --with-rc --with-ud --without-xpmem --without-mlx5 --without-fuse3 --with-verbs=/usr 
+make -j32 install
+#
+cd /
+git clone https://github.com/openucx/ucc/
+cd ucc
+git checkout v1.8.0
+./autogen.sh
+# --without-cuda --with-rocm-arch=--offload-arch=gfx950 'CPPFLAGS=-I/opt/rocm-7.2.4/include -I/opt/rocm-7.2.4/include/hip -I/opt/rocm-7.2.4/include/hsa' 'LDFLAGS=-L/opt/rocm-7.2.4/lib -L/opt/rocm-7.2.4/lib' --with-rocm=/opt/rocm-7.2.4 --with-ucx=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/ucx-1.22.0-6mxtgzajy42jdkhytns5642l5uapiwe4 --without-rccl
+./configure --prefix=/usr --with-ucx=/usr --without-cuda --with-rocm-arch=--offload-arch=gfx950 'CPPFLAGS=-I/opt/rocm/include -I/opt/rocm/include/hip -I/opt/rocm/include/hsa' 'LDFLAGS=-L/opt/rocm/lib -L/opt/rocm/lib' --with-rocm=/opt/rocm  --without-rccl --with-rdmacm=/usr #--with-ibverbs=/usr
+make -j32 install
+

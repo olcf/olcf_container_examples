@@ -3,7 +3,8 @@
 #SBATCH -Astf007
 #SBATCH -p batch
 #SBATCH -N2
-#SBATCH --gpus-per-node 2
+#SBATCH --gpus-per-node 8
+#SBATCH --exclusive
 #SBATCH -J lux_gpu_aware_mpi_example
 #SBATCH -o logs/%x_%j.out
 
@@ -58,11 +59,18 @@ set -x
 # works (for one node, two tasks per node, 1 gpu per task)
 srun  -N1 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif ldd /ping_pong_gpu_aware.exe
 srun --mpi=pmi2 -N1 --tasks-per-node 2  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe
+srun  -N1 --tasks-per-node 2  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe
 
 # works (for two nodes, 1 task per node, 1 gpu per task)
 ## without affinity script
-srun --mpi=pmi2 -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe
+srun -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /hello_jobstep/lux/hello_jobstep
+srun -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe
 ## with affinity script
-srun  --mpi=pmi2 -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 \
- /lustre/orion/stf243/world-shared/xjv/slurm-ucx-affinity-pin \
+unset UCX_NET_DEVICES   # the default set of devices needs to be cleared.
+export SLURM_UCX_PINNING_ENABLE=1
+export SLURM_UCX_PINNING_VERBOSE=1
+export SLURM_UCX_PINNING_ALLOW_TCP=1
+#export UCX_TLS=sm,self,rocm_copy,rocm_ipc,cma,rc_verbs,tcp:aux,ud:aux
+#export UCX_TLS=sm,self,rocm_copy,rocm_ipc,cma,rc_verbs,ud:aux
+srun -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 \
     apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe
