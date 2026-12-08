@@ -40,6 +40,5 @@ export SLURM_UCX_PINNING_ENABLE=1
 export SLURM_UCX_PINNING_VERBOSE=1
 export SLURM_UCX_PINNING_ALLOW_TCP=1
 #export UCX_TLS=sm,self,rocm_copy,rocm_ipc,cma,rc_verbs,tcp:aux,ud:aux
-#export UCX_TLS=sm,self,rocm_copy,rocm_ipc,cma,rc_verbs,ud:aux
 srun -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 \
     apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_complete.sif /ping_pong_gpu_aware.exe

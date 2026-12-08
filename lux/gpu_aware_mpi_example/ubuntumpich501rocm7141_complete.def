@@ -1,5 +1,3 @@
-#Bootstrap: docker
-#From: rocm/dev-ubuntu-24.04:7.14.1-full
 Bootstrap: localimage 
 From: ubunturocm7141mpibase.sif
 
@@ -39,9 +37,6 @@ mkdir -p /opt
 # Download
 cd /mpich && wget -O mpich-$MPICH_VERSION.tar.gz $MPICH_URL && tar --no-same-owner -xzf mpich-$MPICH_VERSION.tar.gz
 # Compile and install
-# --disable-maintainer-mode --disable-silent-rules --enable-shared --with-pm=no --enable-romio --without-ibverbs --enable-wrapper-rpath=yes --with-yaksa=embedded --without-ze --with-hwloc=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/hwloc-2.13.0-yhevttzinca6cgun27zk62pvldhudewb --enable-fortran --with-slurm=no --with-pmi=pmi2 --with-pmi2=/usr --with-pmi2-include=/usr/include/slurm --with-pmi2-lib=/usr/lib64/slurmpmi --without-cuda --with-hip=/opt/rocm-7.2.4 --with-device=ch4:ucx --with-ucx=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/ucx-1.22.0-6mxtgzajy42jdkhytns5642l5uapiwe4 --enable-libxml2 --with-datatype-engine=auto --with-ucc=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/ucc-1.8.0-7nw424nu2a5jtqvbt4lubgdqwy26vydy --with-rccl=/opt/rocm-7.2.4
-#cd /mpich/mpich-$MPICH_VERSION && ./configure  - --with-device=ch4:ucx --with-pmi=pmi2  --prefix=$MPICH_DIR && make -j32 install
-#cd /mpich/mpich-$MPICH_VERSION && ./configure  --with-ucx=/usr --with-ucc=/usr --with-device=ch4:ucx --with-pmi=pmi2 --with-hip=/opt/rocm-7.2.4  --with-rccl=/opt/rocm-7.2.4 --prefix=$MPICH_DIR && make -j32 install
 cd /mpich/mpich-$MPICH_VERSION && ./configure  --with-device=ch4:ucx --with-pmi=pmi2 --with-hip=/opt/rocm  --without-ibverbs --with-pmi2-include=/usr/include/slurm  --with-pmi2=/usr --with-ucx=/usr --with-ucc=/usr  --with-rccl=/opt/rocm --prefix=$MPICH_DIR && make -j32 install
 rm -rf /mpich
 

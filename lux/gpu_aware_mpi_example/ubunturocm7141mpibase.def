@@ -2,12 +2,6 @@ Bootstrap: docker
 From: rocm/dev-ubuntu-24.04:7.14.1-full
 
 %environment
-    # Point to MPICH binaries, libraries man pages
-    export OMPI_DIR=/opt/ompi
-    export MPI_DIR=/opt/ompi
-    export PATH="$OMPI_DIR/bin:$PATH"
-    export LD_LIBRARY_PATH="$OMPI_DIR/lib:$LD_LIBRARY_PATH"
-    export MANPATH=$OMPI_DIR/share/man:$MANPATH
     # Point to rocm locations
     export ROCM_PATH=/opt/rocm
     export LD_LIBRARY_PATH="/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH"
@@ -45,7 +39,7 @@ cmake -DCMAKE_INSTALL_PREFIX=/usr \
 make -j32
 make install  # or: sudo ninja install
 
-# installing patched libionic.so from AMD
+# installing patched libionic.so from AMD from source RPM
 #cd /
 #wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-26.08.28.001-1.el9.src.rpm
 #rpm2cpio libionic-26.08.28.001-1.el9.src.rpm | cpio -idmv

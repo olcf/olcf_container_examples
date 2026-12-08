@@ -1,12 +1,11 @@
 #!/bin/bash 
 #SBATCH -t00:10:00 
 #SBATCH -Astf007
-#SBATCH --exclusive
 #SBATCH -p batch
 #SBATCH -N2
 #SBATCH -J lux_gpu_aware_mpi_example
 #SBATCH -o logs/%x_%j.out
-#SBATCH --gpus-per-node 8
+#SBATCH --gpus-per-node 2
 
 
 module reset

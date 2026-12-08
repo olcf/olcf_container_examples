@@ -28,7 +28,6 @@ mkdir -p /ompi
 mkdir -p /opt
 cd /ompi && wget -O openmpi-$OMPI_VERSION.tar.bz2 $OMPI_URL && tar -xjf openmpi-$OMPI_VERSION.tar.bz2
 # Compile and install
-# --enable-shared --disable-silent-rules --disable-sphinx --disable-dependency-tracking --enable-builtin-atomics --disable-static --enable-mpi1-compatibility --without-psm --without-psm2 --without-verbs --without-mxm --with-ucx=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/ucx-1.22.0-6mxtgzajy42jdkhytns5642l5uapiwe4 --without-ofi --without-fca --without-hcoll --with-ucc=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/ucc-1.8.0-7nw424nu2a5jtqvbt4lubgdqwy26vydy --without-xpmem --with-cma --without-knem --without-xpmem --without-alps --without-lsf --without-tm --with-slurm --without-sge --without-loadleveler --disable-memchecker --with-libevent=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/libevent-2.1.12-g66oi4uwpkuplysw3htxrqypgz7pud6p --with-pmix=/usr --with-prrte=/sw/lux/spack/envs/env_1/opt/llvm-amdgpu-7.2.4/prrte-3.0.13-r3q3arastrk6mtkheqc5v7upmr6au6xp --with-zlib=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/zlib-ng-2.3.3-rttjaitygp5g6wjzf2mhtyk4t2yukczy --with-hwloc=/sw/lux/spack/envs/env_1/opt/gcc-11.5.0/hwloc-2.13.0-yhevttzinca6cgun27zk62pvldhudewb --disable-java --disable-mpi-java --disable-io-romio --with-gpfs=no --without-cuda --with-rocm=/opt/rocm-7.2.4 --enable-wrapper-rpath --disable-wrapper-runpath --enable-mpi-fortran CFLAGS=-DYY_BUF_SIZE=1048576 --enable-debug
 cd /ompi/openmpi-$OMPI_VERSION && ./configure --prefix=$OMPI_DIR  --with-rocm=/opt/rocm --with-ucx=/usr --with-ucc=/usr --with-pmix --with-hwloc --without-verbs --without-ofi && make -j32 install
 
 # build ping_pong_gpu_aware.cpp
@@ -40,7 +39,6 @@ export ROCM_PATH=/opt/rocm
 
 # ping pong GPU aware MPI
 hipcc -o ping_pong_gpu_aware.exe ping_pong_gpu_aware.cpp -I${OMPI_DIR}/include -L${OMPI_DIR}/lib -lmpi
-#mpicc -o ping_pong_gpu_aware.exe ping_pong_gpu_aware.o  -L${ROCM_PATH}/lib -lamdhip64
 
 cd /
 git clone https://code.ornl.gov/olcf/hello_jobstep
