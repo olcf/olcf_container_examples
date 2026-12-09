@@ -3,8 +3,7 @@
 #SBATCH -Astf007
 #SBATCH -p batch
 #SBATCH -N2
-#SBATCH --gpus-per-node 8
-#SBATCH --exclusive
+#SBATCH --gpus-per-node 2
 #SBATCH -J lux_gpu_aware_mpi_example
 #SBATCH -o logs/%x_%j.out
 
