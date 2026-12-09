@@ -19,14 +19,11 @@ module list
 #export UCX_POSIX_USE_PROC_LINK=n
 
 
-
 # We are setting this as a convenience that we pass to apptainer's --bind flag. What this does is
 # mount the given directories from the host into the container so that they are visible within the
 # container. So any application inside the container are able to reach the files in these locations
-# on the host. We are binding these specific locations as they are required for the Cray MPICH
-# libraries to be visible inside the container and for MPI to work with good performance. The
-# application in the container will be able to see and link to the Cray MPICH libraries instead of
-# using the MPICH libraries we install in the container.
+# on the host. We are binding these specific locations as they may be required for host Slurm, and
+# binding locations that are required to access the host RDMA and MPI libraries.
 export APPTAINER_BINDPATH=/sw,/usr/share/libdrm,/var/spool/slurm,${PWD}
 export APPTAINER_BINDPATH=/etc/libibverbs.d,$APPTAINER_BINDPATH
 
@@ -50,6 +47,8 @@ export APPTAINERENV_LD_LIBRARY_PATH=$OLCF_MPICH_ROOT/lib:\$LD_LIBRARY_PATH
 # In this GPU aware MPI example, Some specific libraries from the host's /usr/lib64 need to 
 # be visible inside the container for the host's MPICH and UCX libraries (that we are making visible 
 # inside the container with the earlier steps) to work.
+# All of this is avoided by building rdma-core and installing AMD's libionic in the container, as we
+# do in the *_complete.def container images
 export APPTAINER_CONTAINLIBS=/usr/lib64/libpmi2.so.0
 export APPTAINER_CONTAINLIBS=$APPTAINER_CONTAINLIBS,/usr/lib64/libionic.so.1,/usr/lib64/libionic.so.1.1.61,/usr/lib64/libibverbs.so,/usr/lib64/libibverbs.so.1,/usr/lib64/libmlx4.so.1,/usr/lib64/libmlx5.so.1,/usr/lib64/libnl-3.so.200,/usr/lib64/libnl-route-3.so.200
 export APPTAINER_CONTAINLIBS=$APPTAINER_CONTAINLIBS,/usr/lib64/libibverbs/libbnxt_re-rdmav59.so,/usr/lib64/libibverbs/libcxgb4-rdmav59.so,/usr/lib64/libibverbs/libefa-rdmav59.so,/usr/lib64/libibverbs/liberdma-rdmav59.so,/usr/lib64/libibverbs/libhfi1verbs-rdmav59.so,/usr/lib64/libibverbs/libhns-rdmav59.so,/usr/lib64/libibverbs/libionic-rdmav59.so,/usr/lib64/libibverbs/libipathverbs-rdmav59.so,/usr/lib64/libibverbs/libirdma-rdmav59.so,/usr/lib64/libibverbs/libmana-rdmav59.so,/usr/lib64/libibverbs/libmlx4-rdmav59.so,/usr/lib64/libibverbs/libmlx5-rdmav59.so,/usr/lib64/libibverbs/libmthca-rdmav59.so,/usr/lib64/libibverbs/libocrdma-rdmav59.so,/usr/lib64/libibverbs/libqedr-rdmav59.so,/usr/lib64/libibverbs/librxe-rdmav59.so,/usr/lib64/libibverbs/libsiw-rdmav59.so,/usr/lib64/libibverbs/libvmw_pvrdma-rdmav59.so
@@ -62,6 +61,10 @@ srun  -N1 --tasks-per-node 2  --gres-flags=allow-task-sharing --gpus-per-task=1 
 ## without affinity script
 srun  -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_minimal.sif /ping_pong_gpu_aware.exe
 ## with affinity script
+unset UCX_NET_DEVICES   # the default set of devices needs to be cleared.
+export SLURM_UCX_PINNING_ENABLE=1
+export SLURM_UCX_PINNING_VERBOSE=1
+export SLURM_UCX_PINNING_ALLOW_TCP=1
+#export UCX_TLS=sm,self,rocm_copy,rocm_ipc,cma,rc_verbs,tcp:aux,ud:aux
 srun  -N2 --tasks-per-node 1  --gres-flags=allow-task-sharing --gpus-per-task=1 \
- /lustre/orion/stf243/world-shared/xjv/slurm-ucx-affinity-pin \
     apptainer --silent exec --workdir `pwd`  ./ubuntumpich501rocm7141_minimal.sif /ping_pong_gpu_aware.exe

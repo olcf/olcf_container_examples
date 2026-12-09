@@ -1,0 +1,47 @@
+Bootstrap: localimage
+From: ubunturocm7141mpibase.sif
+
+%environment
+    # Point to MPICH binaries, libraries man pages
+    export OMPI_DIR=/opt/ompi
+    export MPI_DIR=/opt/ompi
+    export PATH="$OMPI_DIR/bin:$PATH"
+    export LD_LIBRARY_PATH="$OMPI_DIR/lib:$LD_LIBRARY_PATH"
+    export MANPATH=$OMPI_DIR/share/man:$MANPATH
+    # Point to rocm locations
+    export ROCM_PATH=/opt/rocm
+    export LD_LIBRARY_PATH="/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH"
+    export PATH="/opt/rocm/bin:$PATH"
+    
+%files
+  ping_pong_gpu_aware.cpp /ping_pong_gpu_aware.cpp
+
+%post
+
+
+echo "Installing Open MPI 5.0.10"
+export OMPI_DIR=/opt/ompi
+export MPI_DIR=/opt/ompi
+export OMPI_VERSION=5.0.10
+export OMPI_URL="https://download.open-mpi.org/release/open-mpi/v5.0/openmpi-$OMPI_VERSION.tar.bz2"
+mkdir -p /ompi
+mkdir -p /opt
+cd /ompi && wget -O openmpi-$OMPI_VERSION.tar.bz2 $OMPI_URL && tar -xjf openmpi-$OMPI_VERSION.tar.bz2
+# Compile and install
+cd /ompi/openmpi-$OMPI_VERSION && ./configure --prefix=$OMPI_DIR  --with-rocm=/opt/rocm --with-ucx=/usr --with-ucc=/usr --with-pmix --with-hwloc --without-verbs --without-ofi && make -j32 install
+
+# build ping_pong_gpu_aware.cpp
+cd /
+which hipcc
+echo $PATH
+export PATH="$OMPI_DIR/bin:/opt/rocm/bin:$PATH"
+export ROCM_PATH=/opt/rocm
+
+# ping pong GPU aware MPI
+hipcc -o ping_pong_gpu_aware.exe ping_pong_gpu_aware.cpp -I${OMPI_DIR}/include -L${OMPI_DIR}/lib -lmpi
+
+cd /
+git clone https://code.ornl.gov/olcf/hello_jobstep
+cd hello_jobstep/lux
+make
+
