@@ -35,7 +35,7 @@ You will note that the submit script sets up environment variables that binds in
 libraries from the host into the container. This is necessary because Pytorch uses RCCL, which looks
 for libionic for communication. It will fail without these binds. If you want to avoid these binds,
 you need to build rdma-core v61 from source in the container so that it matches what is installed on
-Lux, and you need to build a patched version of libionic obtained from AMD. You can see this in the
+Lux, and you need to install a patched version of libionic obtained from AMD. You can see this in the
 `./pytorch_rocm7141_rdmacore.def` file. To build this image:
 
 ```
