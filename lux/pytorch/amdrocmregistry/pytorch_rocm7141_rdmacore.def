@@ -36,12 +36,20 @@ make -j32
 make install  # or: sudo ninja install
 
 # installing patched libionic.so from AMD
-cd /
-wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-26.08.28.001-1.el9.src.rpm
-rpm2cpio libionic-26.08.28.001-1.el9.src.rpm | cpio -idmv
-tar xzf libionic-26.08.28.001.tar.gz
-cd libionic-26.08.28.001
-./autogen.sh
-./build.sh --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu
-cd build
-make install
+#cd /
+#wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-26.08.28.001-1.el9.src.rpm
+#rpm2cpio libionic-26.08.28.001-1.el9.src.rpm | cpio -idmv
+#tar xzf libionic-26.08.28.001.tar.gz
+#cd libionic-26.08.28.001
+#./autogen.sh
+#./build.sh --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu
+#cd build
+#make install
+
+# installing newer libionic v61 by copying shared libraries directly from amd's rpm. Currently this is a custom build of libionic that AMD provides. Upstreaming
+# AMD's changes is ongoing here https://github.com/linux-rdma/rdma-core/pull/1771 . Till that is upstreamed, we need to use AMD's rpm
+# for RDMA to work on the Lux NICs.
+mkdir /libionic && cd /libionic
+wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm
+rpm2cpio https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm | cpio -idmv
+cp -r usr/lib64/libionic/* /usr/lib/x86_64-linux-gnu

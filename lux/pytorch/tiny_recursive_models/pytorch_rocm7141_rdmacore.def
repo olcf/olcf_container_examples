@@ -1,0 +1,100 @@
+Bootstrap: docker
+from: docker.io/rocm/pytorch:rocm7.14.1_ubuntu24.04_py3.13_pytorch_release_2.12.0
+
+%environment
+    # Point to rocm locations
+    export ROCM_PATH=/opt/rocm
+    export LD_LIBRARY_PATH="/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH"
+    export INCLUDE_PATH="/opt/rocm/include:$INCLUDE_PATH"
+    export PATH="/opt/rocm/bin:$PATH"
+    export FLASH_ATTENTION_TRITON_AMD_ENABLE="TRUE"
+    
+
+%files
+./TinyRecursiveModels/requirements.txt /opt/trm_requirements.txt
+%post
+
+set -xe
+
+# Installing some prerequisites
+
+apt-get update && apt-get install -y \
+  wget less gfortran vim sudo gzip tar make autoconf automake \
+ hwloc libhwloc-dev binutils cpp libc6-dev m4 texinfo zlib1g-dev git patch pkg-config which \
+  libnl-genl-3-dev libyaml-dev libmunge-dev \
+  build-essential cmake gcc libudev-dev libnl-3-dev libnl-route-3-dev ninja-build pkg-config valgrind python3-dev cython3 python3-docutils pandoc \
+  rpm2cpio cpio \
+  sudo wget gpg libatomic1 libquadmath0
+
+# installing ROCM 7.14.1 libraries that other libraries need, matching what is in the Python environment (the Python environment does not include rocm headers so we install ROCM again separately)
+# Download and install GPG key
+mkdir --parents --mode=0755 /etc/apt/keyrings
+# ROCm release signing key
+wget https://repo.amd.com/rocm/packages-multi-arch/gpg/rocm.gpg -O - | gpg --dearmor | tee /etc/apt/keyrings/amdrocm.gpg > /dev/null
+tee /etc/apt/sources.list.d/rocm.list << EOF
+deb [arch=amd64 signed-by=/etc/apt/keyrings/amdrocm.gpg] https://repo.amd.com/rocm/packages-multi-arch/ubuntu2404 stable main
+EOF
+apt -y update
+apt install -y amdrocm-core-sdk7.14-gfx950
+export ROCM_PATH=/opt/rocm
+export LD_LIBRARY_PATH="/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH"
+export INCLUDE_PATH="/opt/rocm/include:$INCLUDE_PATH"
+export PATH="/opt/rocm/bin:$PATH"
+export FLASH_ATTENTION_TRITON_AMD_ENABLE="TRUE"
+
+
+echo "installing rdma-core 61.1"
+
+wget https://github.com/linux-rdma/rdma-core/releases/download/v61.1/rdma-core-61.1.tar.gz
+tar xzf rdma-core-61.1.tar.gz
+cd rdma-core-61.1/
+
+mkdir build && cd build
+cmake -DCMAKE_INSTALL_PREFIX=/usr \
+      -DCMAKE_INSTALL_SYSCONFDIR=/etc \
+      ..          # add -GNinja if you have ninja installed
+make -j32
+make install  # or: sudo ninja install
+
+# installing patched libionic.so from AMD
+#cd /
+#wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-26.08.28.001-1.el9.src.rpm
+#rpm2cpio libionic-26.08.28.001-1.el9.src.rpm | cpio -idmv
+#tar xzf libionic-26.08.28.001.tar.gz
+#cd libionic-26.08.28.001
+#./autogen.sh
+#./build.sh --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu
+#cd build
+#make install
+
+# installing newer libionic v61 by copying shared libraries directly from amd's rpm. Currently this is a custom build of libionic that AMD provides. Upstreaming
+# AMD's changes is ongoing here https://github.com/linux-rdma/rdma-core/pull/1771 . Till that is upstreamed, we need to use AMD's rpm
+# for RDMA to work on the Lux NICs.
+mkdir /libionic && cd /libionic
+wget https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm
+rpm2cpio https://repo.radeon.com/amdainic/pensando/el9/1.117.5-a-196/libionic-amd-61.0.26.08.28.001-1.el9.x86_64.rpm | cpio -idmv
+cp -r usr/lib64/libionic/* /usr/lib/x86_64-linux-gnu
+
+
+# installing libraries for TinyRecursiveModels
+cd /opt/
+pip install -r trm_requirements.txt
+pip uninstall -y adam-atan2
+cd ..
+git clone https://github.com/t-ramz/adam-atan2.git
+cd adam-atan2
+sed -i "s/gfx90a/gfx950/" setup.py
+pip install --verbose --no-cache-dir --no-build-isolation -e .
+cd ..
+git clone https://github.com/ROCm/flash-attention
+cd flash-attention/
+pip install  ninja packaging
+git checkout main_perf
+git submodule init
+git submodule update
+export FLASH_ATTENTION_TRITON_AMD_ENABLE="TRUE"
+python3 setup.py bdist_wheel
+pip install dist/*.whl
+cd ..
+#cd TinyRecursiveModels/
+#python -m dataset.build_arc_dataset --input-file-prefix kaggle/combined/arc-agi --output-dir data/arc1concept-aug-1000 --subsets training evaluation concept --test-set-name evaluation

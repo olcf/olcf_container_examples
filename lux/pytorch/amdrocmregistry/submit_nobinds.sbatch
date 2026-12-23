@@ -39,7 +39,10 @@ HOME=/tmp srun -l --nodes $SLURM_NNODES --ntasks $((SLURM_NNODES*8)) --tasks-per
 
 # with affinity script
 echo "with affinity script"
+unset UCX_NET_DEVICES   # the default set of devices needs to be cleared.
+export SLURM_UCX_PINNING_ENABLE=1
+export SLURM_UCX_PINNING_VERBOSE=1
+export SLURM_UCX_PINNING_ALLOW_TCP=1
 HOME=/tmp srun -l --nodes $SLURM_NNODES --ntasks $((SLURM_NNODES*8)) --tasks-per-node=8 \
     --gpus-per-task 1 --cpus-per-task 1 --gpu-bind=closest --gres-flags=allow-task-sharing \
- /lustre/orion/stf243/world-shared/xjv/slurm-ucx-affinity-pin \
 	apptainer exec --workdir `pwd` ./pytorch_rocm7141_rdmacore.sif ./pyrun.sh # python3 ./microbench_olcf.py --master_addr=$MASTER_ADDR --master_port=3442
